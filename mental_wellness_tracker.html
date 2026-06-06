@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZenDesk — Mental Wellness Tracker for Students</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c14;
+    --bg2: #0d1420;
+    --bg3: #111926;
+    --surface: #141e2e;
+    --surface2: #1a2740;
+    --border: rgba(0,240,180,0.12);
+    --accent: #00f0b4;
+    --accent2: #00bfff;
+    --accent3: #ff6b9d;
+    --accent4: #ffd166;
+    --text: #e8f0ff;
+    --text2: #8aa0c0;
+    --text3: #4a6080;
+    --danger: #ff4d6d;
+    --warn: #ffd166;
+    --good: #00f0b4;
+    --calm: #00bfff;
+    --radius: 16px;
+    --radius2: 12px;
+    --glow: 0 0 30px rgba(0,240,180,0.2);
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  h1,h2,h3,h4 { font-family: 'Syne', sans-serif; }
+
+  /* ---- NOISE OVERLAY ---- */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  /* ---- LAYOUT ---- */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px; background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 24px 0; position: fixed;
+    top: 0; left: 0; height: 100vh; z-index: 100;
+    transition: transform 0.3s ease;
+  }
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-mark {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: var(--accent); }
+  .logo-sub { font-size: 10px; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 20px; cursor: pointer;
+    color: var(--text2); transition: all 0.2s;
+    border-left: 3px solid transparent;
+    font-size: 14px; font-weight: 500;
+  }
+  .nav-item:hover { color: var(--text); background: var(--bg3); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,240,180,0.05); }
+  .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+  .nav-badge {
+    margin-left: auto; background: var(--accent3);
+    color: white; font-size: 10px; border-radius: 20px;
+    padding: 2px 7px; font-weight: 700;
+  }
+  .sidebar-footer {
+    margin-top: auto; padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .streak-badge {
+    background: linear-gradient(135deg, rgba(255,209,102,0.15), rgba(255,107,157,0.1));
+    border: 1px solid rgba(255,209,102,0.3);
+    border-radius: var(--radius2); padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .streak-num { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; color: var(--accent4); }
+  .streak-label { font-size: 11px; color: var(--text2); line-height: 1.3; }
+
+  /* ---- MAIN ---- */
+  .main { margin-left: 240px; flex: 1; padding: 0; }
+  .topbar {
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 16px 32px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: var(--bg); cursor: pointer;
+  }
+  .exam-chip {
+    background: rgba(0,191,255,0.1); border: 1px solid rgba(0,191,255,0.3);
+    color: var(--accent2); border-radius: 20px; padding: 5px 12px;
+    font-size: 12px; font-weight: 600;
+  }
+
+  /* ---- PAGES ---- */
+  .page { display: none; padding: 32px; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---- GRID ---- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+  .col-span-2 { grid-column: span 2; }
+  .col-span-3 { grid-column: span 3; }
+
+  /* ---- CARD ---- */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover { border-color: rgba(0,240,180,0.25); box-shadow: var(--glow); }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    color: var(--text2); text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 6px;
+  }
+  .card-title .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+  }
+
+  /* ---- STAT CARDS ---- */
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .stat-label { font-size: 12px; color: var(--text3); margin-bottom: 6px; font-weight: 500; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text2); margin-top: 6px; }
+  .stat-trend { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; margin-top: 4px; }
+  .stat-trend.up { color: var(--good); }
+  .stat-trend.down { color: var(--danger); }
+
+  /* ---- MOOD EMOJIS ---- */
+  .mood-grid { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .mood-btn {
+    width: 56px; height: 56px; border-radius: 14px;
+    border: 2px solid var(--border); background: var(--surface2);
+    font-size: 26px; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mood-btn:hover { transform: scale(1.12); border-color: var(--accent); }
+  .mood-btn.selected { border-color: var(--accent); background: rgba(0,240,180,0.12); box-shadow: 0 0 14px rgba(0,240,180,0.35); }
+  .mood-label { font-size: 10px; color: var(--text3); text-align: center; margin-top: 4px; }
+
+  /* ---- BUTTONS ---- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: 10px; font-weight: 600;
+    font-size: 14px; cursor: pointer; transition: all 0.2s;
+    border: none; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg); box-shadow: 0 4px 20px rgba(0,240,180,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,240,180,0.45); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-danger { background: rgba(255,77,109,0.15); color: var(--danger); border: 1px solid rgba(255,77,109,0.3); }
+
+  /* ---- TEXTAREA / INPUT ---- */
+  textarea, input[type=text], input[type=range], select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius2); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    transition: border-color 0.2s;
+  }
+  textarea:focus, input[type=text]:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,240,180,0.1);
+  }
+  textarea { width: 100%; padding: 14px; resize: vertical; min-height: 90px; }
+  input[type=text] { width: 100%; padding: 10px 14px; }
+  select { width: 100%; padding: 10px 14px; cursor: pointer; }
+  input[type=range] {
+    width: 100%; height: 6px; -webkit-appearance: none;
+    border-radius: 3px; cursor: pointer; border: none;
+    background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--val, 50%), var(--surface2) var(--val, 50%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 8px rgba(0,240,180,0.5); cursor: pointer;
+  }
+
+  /* ---- PROGRESS BAR ---- */
+  .progress-bar { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; margin: 6px 0; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  /* ---- CHART (SVG-based) ---- */
+  .chart-wrap { overflow: hidden; border-radius: var(--radius2); }
+  svg text { font-family: 'DM Sans', sans-serif; }
+
+  /* ---- TAGS ---- */
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  }
+  .tag-green { background: rgba(0,240,180,0.12); color: var(--accent); border: 1px solid rgba(0,240,180,0.2); }
+  .tag-blue { background: rgba(0,191,255,0.12); color: var(--accent2); border: 1px solid rgba(0,191,255,0.2); }
+  .tag-red { background: rgba(255,77,109,0.12); color: var(--danger); border: 1px solid rgba(255,77,109,0.2); }
+  .tag-yellow { background: rgba(255,209,102,0.12); color: var(--accent4); border: 1px solid rgba(255,209,102,0.2); }
+  .tag-pink { background: rgba(255,107,157,0.12); color: var(--accent3); border: 1px solid rgba(255,107,157,0.2); }
+
+  /* ---- AI CHAT ---- */
+  .chat-wrap { display: flex; flex-direction: column; height: 480px; }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  .chat-bubble {
+    max-width: 80%; padding: 12px 16px; border-radius: 14px;
+    font-size: 14px; line-height: 1.6;
+    animation: bubbleIn 0.2s ease;
+  }
+  @keyframes bubbleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+  .chat-bubble.user {
+    background: linear-gradient(135deg, rgba(0,240,180,0.15), rgba(0,191,255,0.1));
+    border: 1px solid rgba(0,240,180,0.2); margin-left: auto;
+    border-bottom-right-radius: 4px;
+  }
+  .chat-bubble.ai {
+    background: var(--surface2); border: 1px solid var(--border);
+    margin-right: auto; border-bottom-left-radius: 4px;
+  }
+  .chat-bubble.ai .ai-name { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+  .chat-input-wrap {
+    padding: 16px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; align-items: flex-end;
+  }
+  .chat-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; resize: none;
+    min-height: 42px; max-height: 120px;
+  }
+  .chat-input:focus { outline: none; border-color: var(--accent); }
+  .typing-dot { animation: typingPulse 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingPulse { 0%,60%,100% { opacity: 0.3; } 30% { opacity: 1; } }
+
+  /* ---- ONBOARDING ---- */
+  #onboarding-screen {
+    position: fixed; inset: 0; background: var(--bg);
+    z-index: 200; display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .onboard-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 40px; max-width: 520px; width: 100%;
+    box-shadow: 0 0 80px rgba(0,240,180,0.1);
+  }
+  .onboard-step { display: none; }
+  .onboard-step.active { display: block; animation: fadeIn 0.3s ease; }
+  .onboard-progress { display: flex; gap: 6px; margin-bottom: 32px; }
+  .onboard-dot { height: 4px; border-radius: 2px; flex: 1; background: var(--surface2); transition: background 0.3s; }
+  .onboard-dot.done { background: var(--accent); }
+  .exam-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .exam-opt {
+    padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border);
+    background: var(--surface2); cursor: pointer; font-weight: 600;
+    transition: all 0.2s; font-size: 14px; text-align: center;
+  }
+  .exam-opt:hover, .exam-opt.selected { border-color: var(--accent); color: var(--accent); background: rgba(0,240,180,0.07); }
+
+  /* ---- NUDGE ---- */
+  .nudge-card {
+    background: linear-gradient(135deg, rgba(0,240,180,0.08), rgba(0,191,255,0.05));
+    border: 1px solid rgba(0,240,180,0.2); border-radius: var(--radius);
+    padding: 18px 22px; display: flex; align-items: flex-start; gap: 14px;
+    margin-bottom: 16px; animation: slideIn 0.4s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+  .nudge-icon { font-size: 28px; flex-shrink: 0; }
+  .nudge-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .nudge-text { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+  /* ---- CRISIS BANNER ---- */
+  .crisis-banner {
+    background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.35);
+    border-radius: var(--radius); padding: 16px 22px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 20px;
+  }
+  .crisis-icon { font-size: 24px; }
+  .crisis-text { flex: 1; font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .crisis-text strong { color: var(--danger); display: block; margin-bottom: 2px; font-family: 'Syne', sans-serif; }
+
+  /* ---- WELLNESS TOOLS ---- */
+  .breath-circle {
+    width: 160px; height: 160px; border-radius: 50%;
+    border: 3px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    margin: 20px auto; cursor: pointer;
+    box-shadow: 0 0 30px rgba(0,240,180,0.25);
+    transition: all 0.2s; position: relative;
+  }
+  .breath-circle::before {
+    content: ''; position: absolute; inset: -8px; border-radius: 50%;
+    border: 1px dashed rgba(0,240,180,0.2);
+  }
+  .breath-circle:hover { box-shadow: 0 0 50px rgba(0,240,180,0.4); }
+  .breath-label { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: var(--accent); text-align: center; }
+  .breath-sublabel { font-size: 11px; color: var(--text2); text-align: center; margin-top: 4px; }
+  @keyframes breatheIn { 0% { transform: scale(1); } 100% { transform: scale(1.3); } }
+  @keyframes breatheOut { 0% { transform: scale(1.3); } 100% { transform: scale(1); } }
+  @keyframes breatheHold { 0%,100% { transform: scale(1.3); } }
+  .breathing { animation: breatheIn 4s ease-in-out infinite alternate; }
+
+  /* ---- CALENDAR ---- */
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .cal-day {
+    aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cal-day.header { color: var(--text3); cursor: default; font-size: 10px; }
+  .cal-day.empty { opacity: 0; pointer-events: none; }
+  .cal-day.normal { background: var(--surface2); color: var(--text2); }
+  .cal-day.normal:hover { background: var(--surface); color: var(--text); }
+  .cal-day.exam { background: rgba(255,77,109,0.2); color: var(--danger); border: 1px solid rgba(255,77,109,0.3); }
+  .cal-day.good { background: rgba(0,240,180,0.15); color: var(--accent); }
+  .cal-day.today { border: 2px solid var(--accent); color: var(--accent); font-weight: 800; }
+
+  /* ---- RESOURCE CARDS ---- */
+  .resource-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .resource-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--glow); }
+  .resource-icon { font-size: 32px; margin-bottom: 10px; }
+  .resource-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .resource-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+  /* ---- LANDING HERO ---- */
+  #page-landing {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 40px;
+    background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0,240,180,0.06) 0%, transparent 70%);
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,240,180,0.1); border: 1px solid rgba(0,240,180,0.25);
+    color: var(--accent); border-radius: 20px; padding: 6px 14px;
+    font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 24px;
+  }
+  .hero-title {
+    font-family: 'Syne', sans-serif; font-size: clamp(36px, 6vw, 72px);
+    font-weight: 800; line-height: 1.05; margin-bottom: 20px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-sub { font-size: 18px; color: var(--text2); max-width: 540px; margin: 0 auto 36px; line-height: 1.7; }
+  .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .hero-pills { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 32px; }
+  .hero-pill {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 14px; font-size: 12px; color: var(--text2);
+  }
+
+  /* ---- SECTION TITLE ---- */
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .section-sub { color: var(--text2); font-size: 14px; margin-bottom: 24px; }
+
+  /* ---- LOADING SPINNER ---- */
+  .spinner {
+    width: 20px; height: 20px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- SCROLL ---- */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ---- RESPONSIVE ---- */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: none; }
+    .main { margin-left: 0; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .col-span-2, .col-span-3 { grid-column: span 1; }
+    .topbar { padding: 12px 16px; }
+    .page { padding: 16px; }
+  }
+
+  /* ---- MISC ---- */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-16 { margin-bottom: 16px; }
+  .mb-24 { margin-bottom: 24px; }
+  .mt-12 { margin-top: 12px; }
+  .text-accent { color: var(--accent); }
+  .text-sm { font-size: 13px; }
+  .text-xs { font-size: 11px; }
+  .text-muted { color: var(--text2); }
+  .fw-700 { font-weight: 700; }
+  .syne { font-family: 'Syne', sans-serif; }
+
+  .mobile-menu-btn {
+    display: none; background: none; border: none; color: var(--text);
+    font-size: 22px; cursor: pointer; padding: 4px;
+  }
+  @media (max-width: 900px) { .mobile-menu-btn { display: block; } }
+</style>
+</head>
+<body>
+
+<!-- ===== ONBOARDING ===== -->
+<div id="onboarding-screen">
+  <div class="onboard-card">
+    <div class="onboard-progress">
+      <div class="onboard-dot done" id="od1"></div>
+      <div class="onboard-dot" id="od2"></div>
+      <div class="onboard-dot" id="od3"></div>
+    </div>
+
+    <div class="onboard-step active" id="step1">
+      <div style="font-size:48px;margin-bottom:16px">🧠</div>
+      <h2 style="font-size:26px;font-weight:800;margin-bottom:10px">Welcome to ZenDesk</h2>
+      <p class="text-muted" style="font-size:14px;line-height:1.7;margin-bottom:24px">
+        Your personal mental wellness companion designed for students preparing for competitive exams. Let's set things up in 3 quick steps.
+      </p>
+      <input type="text" id="user-name" placeholder="What should we call you?" style="margin-bottom:16px">
+      <button class="btn btn-primary" style="width:100%" onclick="nextStep(1)">Get Started →</button>
+    </div>
+
+    <div class="onboard-step" id="step2">
+      <h2 style="font-size:22px;font-weight:800;margin-bottom:8px">Which exam are you preparing for?</h2>
+      <p class="text-muted text-sm" style="margin-bottom:16px">We'll personalise your wellness tips and reminders</p>
+      <div class="exam-options" id="exam-opts">
+        <div class="exam-opt" onclick="selectExam(this,'JEE')">🔬 JEE</div>
+        <div class="exam-opt" onclick="selectExam(this,'NEET')">🩺 NEET</div>
+        <div class="exam-opt" onclick="selectExam(this,'UPSC')">⚖️ UPSC</div>
+        <div class="exam-opt" onclick="selectExam(this,'CAT')">📊 CAT</div>
+        <div class="exam-opt" onclick="selectExam(this,'GATE')">⚙️ GATE</div>
+        <div class="exam-opt" onclick="selectExam(this,'CUET')">📚 CUET</div>
+        <div class="exam-opt" onclick="selectExam(this,'Board')">📝 Board</div>
+        <div class="exam-opt" onclick="selectExam(this,'Other')">✨ Other</div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="nextStep(2)">Next →</button>
+    </div>
+
+    <div class="onboard-step" id="step3">
+      <h2 style="font-size:22px;font-weight:800;margin-bottom:8px">How are you feeling right now?</h2>
+      <p class="text-muted text-sm" style="margin-bottom:16px">Be honest — this is your safe space</p>
+      <div class="mood-grid" id="onboard-mood" style="justify-content:center">
+        <div style="text-align:center">
+          <div class="mood-btn" onclick="selectOnboardMood(this,'😊')">😊</div>
+          <div class="mood-label">Happy</div>
+        </div>
+        <div style="text-align:center">
+          <div class="mood-btn" onclick="selectOnboardMood(this,'😌')">😌</div>
+          <div class="mood-label">Calm</div>
+        </div>
+        <div style="text-align:center">
+          <div class="mood-btn" onclick="selectOnboardMood(this,'😔')">😔</div>
+          <div class="mood-label">Sad</div>
+        </div>
+        <div style="text-align:center">
+          <div class="mood-btn" onclick="selectOnboardMood(this,'😰')">😰</div>
+          <div class="mood-label">Anxious</div>
+        </div>
+        <div style="text-align:center">
+          <div class="mood-btn" onclick="selectOnboardMood(this,'😤')">😤</div>
+          <div class="mood-label">Stressed</div>
+        </div>
+        <div style="text-align:center">
+          <div class="mood-btn" onclick="selectOnboardMood(this,'😴')">😴</div>
+          <div class="mood-label">Tired</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="finishOnboard()">Start My Journey 🚀</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SIDEBAR ===== -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">🧘</div>
+      <div>
+        <div class="logo-text">ZenDesk</div>
+        <div class="logo-sub">Wellness Tracker</div>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav-item active" onclick="showPage('dashboard', this)">
+      <span class="nav-icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('moodlog', this)">
+      <span class="nav-icon">📓</span> Mood Log
+      <span class="nav-badge" id="mood-badge">!</span>
+    </div>
+    <div class="nav-item" onclick="showPage('stress', this)">
+      <span class="nav-icon">🎯</span> Stress Tracker
+    </div>
+    <div class="nav-item" onclick="showPage('wellness', this)">
+      <span class="nav-icon">🌿</span> Wellness Tools
+    </div>
+    <div class="nav-item" onclick="showPage('progress', this)">
+      <span class="nav-icon">📈</span> Progress
+    </div>
+    <div class="nav-item" onclick="showPage('ai', this)">
+      <span class="nav-icon">🤖</span> AI Support
+    </div>
+    <div class="nav-item" onclick="showPage('resources', this)">
+      <span class="nav-icon">📚</span> Resources
+    </div>
+    <div class="nav-item" onclick="showPage('calendar', this)">
+      <span class="nav-icon">📅</span> Exam Calendar
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="streak-badge">
+      <div>
+        <div class="streak-num" id="streak-display">7</div>
+      </div>
+      <div class="streak-label">Day streak 🔥<br><span style="font-size:10px;color:var(--text3)">Keep it going!</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title" id="page-title">Dashboard</div>
+    </div>
+    <div class="topbar-right">
+      <div class="exam-chip" id="exam-chip">JEE</div>
+      <div style="font-size:12px;color:var(--text2)" id="date-display"></div>
+      <div class="avatar" id="user-avatar">S</div>
+    </div>
+  </div>
+
+  <!-- ======= DASHBOARD ======= -->
+  <div class="page active" id="page-dashboard">
+    <div id="crisis-zone"></div>
+
+    <div class="grid-4 mb-24">
+      <div class="stat-card">
+        <div class="stat-label">Today's Mood</div>
+        <div class="stat-value" id="today-mood-display" style="font-size:36px">—</div>
+        <div class="stat-sub" id="today-mood-text">Not logged yet</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Stress Level</div>
+        <div class="stat-value text-accent" id="stress-display">—</div>
+        <div class="stat-sub">out of 10</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Days to Exam</div>
+        <div class="stat-value" style="color:var(--accent3)" id="days-to-exam">—</div>
+        <div class="stat-sub" id="exam-name-display">Not set</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Check-ins</div>
+        <div class="stat-value" style="color:var(--accent4)" id="checkin-count">0</div>
+        <div class="stat-trend up">↑ Total entries</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-24">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>AI Insight of the Day</div>
+        <div id="insight-text" style="font-size:14px;color:var(--text2);line-height:1.7;min-height:80px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="spinner"></div>
+            <span style="color:var(--text3)">Generating your personalised insight…</span>
+          </div>
+        </div>
+        <div class="mt-12">
+          <button class="btn btn-secondary" onclick="refreshInsight()" style="font-size:12px;padding:7px 14px">🔄 New Insight</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent4)"></span>Nudges & Alerts</div>
+        <div id="nudges-wrap">
+          <div class="nudge-card">
+            <div class="nudge-icon">⏰</div>
+            <div>
+              <div class="nudge-title">Time for a check-in!</div>
+              <div class="nudge-text">You haven't logged your mood today. It only takes 30 seconds.</div>
+            </div>
+          </div>
+          <div class="nudge-card">
+            <div class="nudge-icon">💧</div>
+            <div>
+              <div class="nudge-title">Stay hydrated</div>
+              <div class="nudge-text">Long study sessions drain your focus. Have a glass of water now.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Mood This Week</div>
+      <div class="chart-wrap" id="week-chart"></div>
+    </div>
+  </div>
+
+  <!-- ======= MOOD LOG ======= -->
+  <div class="page" id="page-moodlog">
+    <div class="section-title">Daily Mood Log</div>
+    <div class="section-sub">Check in with yourself — how are you feeling today?</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>How are you feeling?</div>
+        <div class="mood-grid" id="mood-select-grid">
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😁','Ecstatic')">😁</div>
+            <div class="mood-label">Ecstatic</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😊','Happy')">😊</div>
+            <div class="mood-label">Happy</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😌','Calm')">😌</div>
+            <div class="mood-label">Calm</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😐','Neutral')">😐</div>
+            <div class="mood-label">Neutral</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😟','Worried')">😟</div>
+            <div class="mood-label">Worried</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😰','Anxious')">😰</div>
+            <div class="mood-label">Anxious</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😤','Stressed')">😤</div>
+            <div class="mood-label">Stressed</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😔','Sad')">😔</div>
+            <div class="mood-label">Sad</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😴','Tired')">😴</div>
+            <div class="mood-label">Tired</div>
+          </div>
+          <div style="text-align:center">
+            <div class="mood-btn" onclick="selectMood(this,'😭','Overwhelmed')">😭</div>
+            <div class="mood-label">Overwhelmed</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card-title"><span class="dot" style="background:var(--accent4)"></span>Energy Level</div>
+        <input type="range" min="1" max="10" value="5" id="energy-slider" oninput="updateSlider(this,'energy-val')" style="--val:50%">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:6px">
+          <span>Exhausted</span><span id="energy-val" style="color:var(--accent);font-weight:700">5</span><span>Energised</span>
+        </div>
+
+        <div style="margin-top:16px">
+          <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Sleep Last Night</div>
+          <input type="range" min="0" max="12" value="7" id="sleep-slider" oninput="updateSlider(this,'sleep-val')" style="--val:58%">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:6px">
+            <span>0 hrs</span><span id="sleep-val" style="color:var(--accent);font-weight:700">7 hrs</span><span>12 hrs</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>Journal Prompt</div>
+        <div id="journal-prompt" style="background:var(--surface2);border-radius:10px;padding:14px;font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:14px;font-style:italic;min-height:60px">
+          Loading your prompt…
+        </div>
+        <textarea id="journal-text" placeholder="Write your thoughts here… this is private and only yours." style="min-height:140px"></textarea>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary" onclick="newPrompt()" style="font-size:12px;padding:7px 12px">🎲 New Prompt</button>
+          <button class="btn btn-primary" onclick="saveCheckin()" style="font-size:12px;padding:7px 16px">✓ Save Check-in</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="card-title"><span class="dot"></span>Recent Entries</div>
+      <div id="entries-list" style="display:flex;flex-direction:column;gap:10px">
+        <div style="color:var(--text3);font-size:13px;text-align:center;padding:20px">No entries yet. Log your first mood above!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= STRESS TRACKER ======= -->
+  <div class="page" id="page-stress">
+    <div class="section-title">Stress Tracker</div>
+    <div class="section-sub">Identify what's weighing you down</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Current Stress Level</div>
+        <div style="text-align:center;padding:10px 0">
+          <div style="font-size:72px;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent)" id="stress-gauge-val">5</div>
+          <div style="color:var(--text2);font-size:13px">out of 10</div>
+        </div>
+        <input type="range" min="1" max="10" value="5" id="stress-main-slider" oninput="updateStress(this)" style="--val:50%;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3)">
+          <span>Low stress</span><span>High stress</span>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>Stress Triggers</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0" id="trigger-chips">
+          <div class="tag tag-red" style="cursor:pointer" onclick="toggleTrigger(this)">📚 Study load</div>
+          <div class="tag tag-red" style="cursor:pointer" onclick="toggleTrigger(this)">⏳ Time pressure</div>
+          <div class="tag tag-yellow" style="cursor:pointer" onclick="toggleTrigger(this)">😞 Self-doubt</div>
+          <div class="tag tag-yellow" style="cursor:pointer" onclick="toggleTrigger(this)">👨‍👩‍👧 Family pressure</div>
+          <div class="tag tag-blue" style="cursor:pointer" onclick="toggleTrigger(this)">💸 Financial stress</div>
+          <div class="tag tag-blue" style="cursor:pointer" onclick="toggleTrigger(this)">😴 Poor sleep</div>
+          <div class="tag tag-pink" style="cursor:pointer" onclick="toggleTrigger(this)">📱 Social media</div>
+          <div class="tag tag-green" style="cursor:pointer" onclick="toggleTrigger(this)">🥗 Diet / health</div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;font-size:13px" onclick="logStress()">Log Stress Entry</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Stress Pattern (7 days)</div>
+        <div id="stress-chart"></div>
+        <div class="divider"></div>
+        <div class="card-title"><span class="dot" style="background:var(--accent4)"></span>AI Analysis</div>
+        <div id="stress-ai" style="font-size:13px;color:var(--text2);line-height:1.7">
+          <div style="display:flex;align-items:center;gap:8px"><div class="spinner"></div><span>Analysing your pattern…</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= WELLNESS TOOLS ======= -->
+  <div class="page" id="page-wellness">
+    <div class="section-title">Wellness Tools</div>
+    <div class="section-sub">Science-backed techniques to restore calm and focus</div>
+
+    <div class="grid-3">
+      <div class="card" style="text-align:center">
+        <div class="card-title" style="justify-content:center"><span class="dot"></span>4-7-8 Breathing</div>
+        <div class="breath-circle" id="breath-circle" onclick="startBreathing()">
+          <div>
+            <div class="breath-label" id="breath-phase">Tap to Begin</div>
+            <div class="breath-sublabel" id="breath-count"></div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-top:8px">Inhale 4s • Hold 7s • Exhale 8s</div>
+        <button class="btn btn-ghost" style="margin-top:12px;font-size:12px;padding:6px 14px" onclick="stopBreathing()">Stop</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent4)"></span>5-4-3-2-1 Grounding</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.8" id="grounding-steps">
+          <div style="margin-bottom:8px"><strong style="color:var(--text)">Name 5 things you can see</strong><br>Look around you right now.</div>
+          <div style="margin-bottom:8px"><strong style="color:var(--text)">Name 4 things you can touch</strong><br>Feel the textures around you.</div>
+          <div style="margin-bottom:8px"><strong style="color:var(--text)">Name 3 things you can hear</strong><br>Listen carefully.</div>
+          <div style="margin-bottom:8px"><strong style="color:var(--text)">Name 2 things you can smell</strong><br>Take a deep breath.</div>
+          <div><strong style="color:var(--text)">Name 1 thing you can taste</strong><br>Bring your awareness here.</div>
+        </div>
+        <button class="btn btn-secondary" style="margin-top:12px;font-size:12px;width:100%;padding:8px" onclick="groundingAI()">🤖 Get AI Support</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>Study Break Timer</div>
+        <div style="text-align:center;padding:16px 0">
+          <div style="font-size:56px;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent)" id="timer-display">25:00</div>
+          <div style="font-size:12px;color:var(--text3);margin:8px 0" id="timer-mode">Pomodoro — Focus Time</div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:16px">
+          <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="setTimer(25,'Pomodoro')">25m</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="setTimer(5,'Short Break')">5m</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="setTimer(15,'Long Break')">15m</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" style="flex:1;font-size:13px" onclick="startTimer()" id="timer-btn">▶ Start</button>
+          <button class="btn btn-ghost" style="font-size:13px;padding:10px 14px" onclick="resetTimer()">↺</button>
+        </div>
+      </div>
+
+      <div class="card col-span-2">
+        <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Positive Affirmations</div>
+        <div id="affirmation-box" style="background:var(--surface2);border-radius:12px;padding:20px;font-size:18px;font-family:'Syne',sans-serif;font-weight:600;text-align:center;min-height:80px;display:flex;align-items:center;justify-content:center;color:var(--accent);line-height:1.5;margin-bottom:14px">
+          Loading affirmation…
+        </div>
+        <button class="btn btn-primary" onclick="newAffirmation()" style="font-size:13px">✨ New Affirmation</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent4)"></span>Mood Booster</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.6">Quick activities when you're feeling down:</div>
+        <div style="display:flex;flex-direction:column;gap:8px" id="booster-list">
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px"><span>🚶</span> Take a 10-minute walk outside</div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px"><span>🎵</span> Listen to your favourite song</div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px"><span>📞</span> Call a friend or family member</div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px"><span>🖊️</span> Write 3 things you're grateful for</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= PROGRESS ======= -->
+  <div class="page" id="page-progress">
+    <div class="section-title">Progress Report</div>
+    <div class="section-sub">Your mental wellness journey over time</div>
+
+    <div class="grid-3 mb-24">
+      <div class="stat-card">
+        <div class="stat-label">Best Streak</div>
+        <div class="stat-value text-accent">12</div>
+        <div class="stat-sub">consecutive check-ins</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Mood Score</div>
+        <div class="stat-value" style="color:var(--accent4)">7.2</div>
+        <div class="stat-trend up">↑ +0.8 vs last week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Wellness Sessions</div>
+        <div class="stat-value" style="color:var(--accent2)" id="wellness-sessions">5</div>
+        <div class="stat-sub">breathing + grounding</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Monthly Mood Overview</div>
+        <div id="monthly-chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent4)"></span>Top Stress Triggers</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="trigger-breakdown">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">📚 Study load</span>
+              <span style="font-size:12px;color:var(--text2)">68%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:68%;background:var(--danger)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">⏳ Time pressure</span>
+              <span style="font-size:12px;color:var(--text2)">52%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:52%;background:var(--warn)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">😞 Self-doubt</span>
+              <span style="font-size:12px;color:var(--text2)">41%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:41%;background:var(--accent3)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-size:13px">😴 Poor sleep</span>
+              <span style="font-size:12px;color:var(--text2)">30%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:30%;background:var(--accent2)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Weekly AI Report</div>
+      <div id="weekly-report" style="font-size:14px;color:var(--text2);line-height:1.8">
+        <div style="display:flex;align-items:center;gap:8px"><div class="spinner"></div><span>Generating your weekly report…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= AI SUPPORT ======= -->
+  <div class="page" id="page-ai">
+    <div class="section-title">AI Support</div>
+    <div class="section-sub">Your 24/7 mental wellness companion — always here to listen</div>
+
+    <div class="grid-2">
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+          <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px">🤖</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px">Zen AI</div>
+            <div style="font-size:11px;color:var(--accent)">● Online</div>
+          </div>
+        </div>
+        <div class="chat-wrap">
+          <div class="chat-messages" id="chat-messages">
+            <div class="chat-bubble ai">
+              <div class="ai-name">ZEN AI</div>
+              Hi there 👋 I'm Zen, your mental wellness AI. I'm here to support you through the ups and downs of exam preparation. How are you feeling today?
+            </div>
+          </div>
+          <div class="chat-input-wrap">
+            <textarea class="chat-input" id="chat-input" placeholder="Type a message… (Shift+Enter for new line)" rows="1" onkeydown="chatKeydown(event)"></textarea>
+            <button class="btn btn-primary" onclick="sendChat()" style="padding:10px 14px;flex-shrink:0">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Quick Topics</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="btn btn-secondary" style="font-size:12px;padding:7px 12px" onclick="sendQuickMsg('I\'m feeling overwhelmed with my studies')">😰 Feeling overwhelmed</button>
+            <button class="btn btn-secondary" style="font-size:12px;padding:7px 12px" onclick="sendQuickMsg('I can\'t focus on studying today')">🎯 Can\'t focus</button>
+            <button class="btn btn-secondary" style="font-size:12px;padding:7px 12px" onclick="sendQuickMsg('I feel like giving up on my exam preparation')">💔 Want to give up</button>
+            <button class="btn btn-secondary" style="font-size:12px;padding:7px 12px" onclick="sendQuickMsg('I\'m having trouble sleeping because of exam anxiety')">😴 Sleep anxiety</button>
+            <button class="btn btn-secondary" style="font-size:12px;padding:7px 12px" onclick="sendQuickMsg('My family is pressuring me about exams')">👨‍👩‍👧 Family pressure</button>
+            <button class="btn btn-secondary" style="font-size:12px;padding:7px 12px" onclick="sendQuickMsg('Give me some motivation for today')">⚡ Motivate me</button>
+          </div>
+        </div>
+
+        <div class="crisis-banner">
+          <div class="crisis-icon">🆘</div>
+          <div class="crisis-text">
+            <strong>Crisis Support</strong>
+            If you're in emotional distress, please reach out to iCall (India): <strong>9152987821</strong> or Vandrevala Foundation: <strong>1860-2662-345</strong> (24/7, free)
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--accent4)"></span>Personalised Tips</div>
+          <div id="personalized-tips" style="font-size:13px;color:var(--text2);line-height:1.8">
+            <div style="display:flex;align-items:center;gap:8px"><div class="spinner"></div><span>Loading your tips…</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= RESOURCES ======= -->
+  <div class="page" id="page-resources">
+    <div class="section-title">Resource Hub</div>
+    <div class="section-sub">Curated support for every kind of student</div>
+
+    <div class="grid-3 mb-24">
+      <div class="resource-card" onclick="openResource('Helplines')">
+        <div class="resource-icon">📞</div>
+        <div class="resource-title">Crisis Helplines</div>
+        <div class="resource-desc">Free 24/7 mental health support lines available in India</div>
+        <div style="margin-top:10px"><span class="tag tag-red">Immediate Help</span></div>
+      </div>
+      <div class="resource-card" onclick="openResource('Articles')">
+        <div class="resource-icon">📖</div>
+        <div class="resource-title">Expert Articles</div>
+        <div class="resource-desc">Evidence-based articles on managing exam stress and burnout</div>
+        <div style="margin-top:10px"><span class="tag tag-blue">10 Articles</span></div>
+      </div>
+      <div class="resource-card" onclick="openResource('Exercises')">
+        <div class="resource-icon">🧘</div>
+        <div class="resource-title">Mindfulness Exercises</div>
+        <div class="resource-desc">Guided meditations, body scans, and visualisation practices</div>
+        <div style="margin-top:10px"><span class="tag tag-green">Free</span></div>
+      </div>
+      <div class="resource-card" onclick="openResource('Videos')">
+        <div class="resource-icon">🎬</div>
+        <div class="resource-title">Video Guides</div>
+        <div class="resource-desc">Short videos on focus, sleep, nutrition for exam success</div>
+        <div style="margin-top:10px"><span class="tag tag-yellow">Watch</span></div>
+      </div>
+      <div class="resource-card" onclick="openResource('Community')">
+        <div class="resource-icon">🤝</div>
+        <div class="resource-title">Peer Support</div>
+        <div class="resource-desc">Connect with students going through the same journey</div>
+        <div style="margin-top:10px"><span class="tag tag-pink">Community</span></div>
+      </div>
+      <div class="resource-card" onclick="openResource('Parents')">
+        <div class="resource-icon">👨‍👩‍👧</div>
+        <div class="resource-title">For Parents</div>
+        <div class="resource-desc">How to support your child during exam preparation</div>
+        <div style="margin-top:10px"><span class="tag tag-blue">Guide</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Crisis Helplines in India</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px">
+        <div style="background:var(--surface2);border-radius:12px;padding:14px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px">iCall (TISS)</div>
+          <div style="color:var(--accent);font-size:18px;font-family:'Syne',sans-serif;font-weight:700">9152987821</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px">Mon–Sat, 8am–10pm</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:12px;padding:14px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px">Vandrevala Foundation</div>
+          <div style="color:var(--accent);font-size:18px;font-family:'Syne',sans-serif;font-weight:700">1860-2662-345</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px">24/7, Free</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:12px;padding:14px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px">iCall WhatsApp</div>
+          <div style="color:var(--accent);font-size:18px;font-family:'Syne',sans-serif;font-weight:700">9152987821</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px">Chat support available</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:12px;padding:14px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px">NIMHANS</div>
+          <div style="color:var(--accent);font-size:18px;font-family:'Syne',sans-serif;font-weight:700">080-46110007</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px">Professional support</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= CALENDAR ======= -->
+  <div class="page" id="page-calendar">
+    <div class="section-title">Exam Calendar</div>
+    <div class="section-sub">Stay ahead with important dates and plan your wellness</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:0"><span class="dot"></span><span id="cal-month">June 2026</span></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" style="padding:6px 10px;font-size:14px" onclick="changeMonth(-1)">‹</button>
+            <button class="btn btn-ghost" style="padding:6px 10px;font-size:14px" onclick="changeMonth(1)">›</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="calendar-grid"></div>
+        <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><div style="width:10px;height:10px;border-radius:2px;background:rgba(255,77,109,0.3)"></div>Exam day</div>
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><div style="width:10px;height:10px;border-radius:2px;background:rgba(0,240,180,0.2)"></div>Good mood</div>
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><div style="width:10px;height:10px;border-radius:2px;border:2px solid var(--accent)"></div>Today</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>Upcoming Exam Dates 2026</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="exam-dates-list">
+          <div style="padding:12px 14px;background:var(--surface2);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-weight:700;font-size:14px">JEE Advanced 2026</div><div style="font-size:12px;color:var(--text2)">Engineering entrance</div></div>
+            <span class="tag tag-red">May 18</span>
+          </div>
+          <div style="padding:12px 14px;background:var(--surface2);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-weight:700;font-size:14px">NEET UG 2026</div><div style="font-size:12px;color:var(--text2)">Medical entrance</div></div>
+            <span class="tag tag-red">May 4</span>
+          </div>
+          <div style="padding:12px 14px;background:var(--surface2);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-weight:700;font-size:14px">UPSC Prelims 2026</div><div style="font-size:12px;color:var(--text2)">Civil services</div></div>
+            <span class="tag tag-yellow">Jun 25</span>
+          </div>
+          <div style="padding:12px 14px;background:var(--surface2);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-weight:700;font-size:14px">CAT 2026</div><div style="font-size:12px;color:var(--text2)">Management entrance</div></div>
+            <span class="tag tag-blue">Nov 2026</span>
+          </div>
+          <div style="padding:12px 14px;background:var(--surface2);border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-weight:700;font-size:14px">GATE 2027</div><div style="font-size:12px;color:var(--text2)">Engineering PG</div></div>
+            <span class="tag tag-green">Feb 2027</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end main -->
+
+<script>
+// ===== STATE =====
+const state = {
+  userName: 'Student',
+  examType: 'JEE',
+  streak: 7,
+  checkins: [],
+  currentMood: null,
+  currentMoodLabel: '',
+  stressLevel: 5,
+  selectedTriggers: [],
+  timerInterval: null,
+  timerSeconds: 25 * 60,
+  timerRunning: false,
+  breathingActive: false,
+  breathInterval: null,
+  calendarMonth: new Date(),
+};
+
+// ===== INIT =====
+document.getElementById('date-display').textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+
+// Load saved state
+try {
+  const saved = localStorage.getItem('zendesk_state');
+  if (saved) {
+    const s = JSON.parse(saved);
+    Object.assign(state, s);
+    document.getElementById('onboarding-screen').style.display = 'none';
+    updateUI();
+  }
+} catch(e) {}
+
+function saveState() {
+  try { localStorage.setItem('zendesk_state', JSON.stringify(state)); } catch(e) {}
+}
+
+// ===== ONBOARDING =====
+let onboardStep = 1;
+function nextStep(from) {
+  if (from === 1) {
+    const name = document.getElementById('user-name').value.trim();
+    state.userName = name || 'Student';
+    document.getElementById('user-avatar').textContent = state.userName[0].toUpperCase();
+  }
+  onboardStep++;
+  document.getElementById('step'+from).classList.remove('active');
+  document.getElementById('step'+(from+1)).classList.add('active');
+  document.getElementById('od'+(from+1)).classList.add('done');
+}
+function selectExam(el, exam) {
+  document.querySelectorAll('.exam-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  state.examType = exam;
+}
+function selectOnboardMood(el, emoji) {
+  document.querySelectorAll('#step3 .mood-btn').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  state.currentMood = emoji;
+}
+function finishOnboard() {
+  document.getElementById('onboarding-screen').style.display = 'none';
+  document.getElementById('exam-chip').textContent = state.examType;
+  document.getElementById('user-avatar').textContent = state.userName[0].toUpperCase();
+  saveState();
+  updateUI();
+  setTimeout(refreshInsight, 500);
+  setTimeout(loadPersonalisedTips, 800);
+  setTimeout(generateWeeklyReport, 1200);
+  setTimeout(loadStressAI, 1000);
+}
+
+// ===== NAVIGATION =====
+function showPage(id, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if (navEl) navEl.classList.add('active');
+  const titles = {dashboard:'Dashboard',moodlog:'Mood Log',stress:'Stress Tracker',wellness:'Wellness Tools',progress:'Progress',ai:'AI Support',resources:'Resources',calendar:'Exam Calendar'};
+  document.getElementById('page-title').textContent = titles[id] || id;
+  if (id === 'moodlog') { loadJournalPrompt(); document.getElementById('mood-badge').style.display = 'none'; }
+  if (id === 'calendar') renderCalendar();
+  if (id === 'progress') { renderMonthlyChart(); }
+  document.getElementById('sidebar').classList.remove('open');
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ===== UI UPDATES =====
+function updateUI() {
+  document.getElementById('user-avatar').textContent = state.userName[0].toUpperCase();
+  document.getElementById('exam-chip').textContent = state.examType;
+  document.getElementById('streak-display').textContent = state.streak;
+  document.getElementById('checkin-count').textContent = state.checkins.length;
+  if (state.currentMood) {
+    document.getElementById('today-mood-display').textContent = state.currentMood;
+    document.getElementById('today-mood-text').textContent = state.currentMoodLabel;
+  }
+  document.getElementById('stress-display').textContent = state.stressLevel;
+  renderWeekChart();
+  renderEntries();
+  // exam days
+  const examDays = {JEE:12,NEET:8,UPSC:19,CAT:148,GATE:242,CUET:30,Board:45,Other:60};
+  document.getElementById('days-to-exam').textContent = examDays[state.examType] || '—';
+  document.getElementById('exam-name-display').textContent = state.examType + ' exam';
+}
+
+// ===== MOOD LOG =====
+function selectMood(el, emoji, label) {
+  document.querySelectorAll('#mood-select-grid .mood-btn').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  state.currentMood = emoji;
+  state.currentMoodLabel = label;
+}
+function updateSlider(el, valId) {
+  const pct = ((el.value - el.min) / (el.max - el.min) * 100).toFixed(0);
+  el.style.setProperty('--val', pct + '%');
+  document.getElementById(valId).textContent = el.id === 'sleep-slider' ? el.value + ' hrs' : el.value;
+}
+function saveCheckin() {
+  if (!state.currentMood) { alert('Please select your mood first!'); return; }
+  const entry = {
+    mood: state.currentMood,
+    label: state.currentMoodLabel,
+    energy: document.getElementById('energy-slider').value,
+    sleep: document.getElementById('sleep-slider').value,
+    journal: document.getElementById('journal-text').value,
+    date: new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),
+    ts: Date.now()
+  };
+  state.checkins.unshift(entry);
+  state.streak++;
+  saveState();
+  updateUI();
+  document.getElementById('mood-badge').style.display = 'none';
+  document.getElementById('journal-text').value = '';
+  // success flash
+  const btn = event.target;
+  btn.textContent = '✓ Saved!';
+  btn.style.background = 'var(--accent)';
+  setTimeout(() => { btn.textContent = '✓ Save Check-in'; btn.style.background = ''; }, 2000);
+  checkCrisis(entry);
+}
+function checkCrisis(entry) {
+  const crisis = ['😭','😔'];
+  if (crisis.includes(entry.mood) || parseInt(state.stressLevel) >= 8) {
+    document.getElementById('crisis-zone').innerHTML = `
+      <div class="crisis-banner" style="margin-bottom:20px">
+        <div class="crisis-icon">💛</div>
+        <div class="crisis-text">
+          <strong>We notice you might be struggling</strong>
+          It's okay to not be okay. Please consider talking to someone. iCall: <strong>9152987821</strong> | Vandrevala: <strong>1860-2662-345</strong>
+        </div>
+        <button onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px">×</button>
+      </div>`;
+  }
+}
+function renderEntries() {
+  const wrap = document.getElementById('entries-list');
+  if (!state.checkins.length) { wrap.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px">No entries yet. Log your first mood above!</div>'; return; }
+  wrap.innerHTML = state.checkins.slice(0,5).map(e => `
+    <div style="background:var(--surface2);border-radius:12px;padding:14px;display:flex;gap:12px">
+      <div style="font-size:28px;flex-shrink:0">${e.mood}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-weight:700;font-size:14px">${e.label}</span>
+          <span style="font-size:11px;color:var(--text3)">${e.date}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text2)">Energy: ${e.energy}/10 · Sleep: ${e.sleep}hrs</div>
+        ${e.journal ? `<div style="font-size:12px;color:var(--text3);margin-top:4px;font-style:italic">"${e.journal.substring(0,80)}${e.journal.length>80?'…':''}"</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+// ===== CHARTS =====
+function renderWeekChart() {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const scores = [6,4,7,5,8,7,state.checkins.length ? 7 : 0];
+  const colors = scores.map(s => s >= 7 ? 'var(--good)' : s >= 5 ? 'var(--warn)' : 'var(--danger)');
+  const maxH = 100;
+  const bars = days.map((d,i) => {
+    const h = scores[i] / 10 * maxH;
+    return `<g>
+      <rect x="${i*60+15}" y="${maxH-h+10}" width="30" height="${h}" rx="6" fill="${colors[i]}" opacity="0.8"/>
+      <text x="${i*60+30}" y="${maxH-h+6}" text-anchor="middle" fill="${colors[i]}" font-size="11" font-weight="700">${scores[i]}</text>
+      <text x="${i*60+30}" y="${maxH+26}" text-anchor="middle" fill="var(--text3)" font-size="10">${d}</text>
+    </g>`;
+  }).join('');
+  document.getElementById('week-chart').innerHTML = `<svg viewBox="0 0 420 140" style="width:100%">${bars}</svg>`;
+}
+function renderMonthlyChart() {
+  const data = Array.from({length:30},(_,i)=>Math.floor(Math.random()*6+4));
+  const pts = data.map((v,i)=>`${i*15+10},${110-v*8}`).join(' ');
+  document.getElementById('monthly-chart').innerHTML = `
+    <svg viewBox="0 0 460 130" style="width:100%">
+      <defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.3"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+      <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="${data.map((v,i)=>`${i*15+10},${110-v*8}`).join(' ')} 445,110 10,110" fill="url(#lg)"/>
+    </svg>`;
+}
+function renderStressChart() {
+  const data = [6,7,5,8,6,4,state.stressLevel];
+  const days = ['M','T','W','T','F','S','T'];
+  const bars = data.map((v,i) => {
+    const h = v/10*80;
+    const c = v>=7?'var(--danger)':v>=5?'var(--warn)':'var(--good)';
+    return `<g>
+      <rect x="${i*52+10}" y="${90-h}" width="32" height="${h}" rx="5" fill="${c}" opacity="0.75"/>
+      <text x="${i*52+26}" y="106" text-anchor="middle" fill="var(--text3)" font-size="10">${days[i]}</text>
+    </g>`;
+  }).join('');
+  const el = document.getElementById('stress-chart');
+  if (el) el.innerHTML = `<svg viewBox="0 0 380 115" style="width:100%">${bars}</svg>`;
+}
+
+// ===== STRESS =====
+function updateStress(el) {
+  const v = el.value;
+  document.getElementById('stress-gauge-val').textContent = v;
+  document.getElementById('stress-display').textContent = v;
+  state.stressLevel = parseInt(v);
+  const pct = ((v-1)/9*100).toFixed(0);
+  el.style.setProperty('--val', pct+'%');
+  const color = v>=8?'var(--danger)':v>=5?'var(--warn)':'var(--good)';
+  document.getElementById('stress-gauge-val').style.color = color;
+}
+function toggleTrigger(el) {
+  el.classList.toggle('selected');
+  const text = el.textContent.trim();
+  const idx = state.selectedTriggers.indexOf(text);
+  if (idx >= 0) state.selectedTriggers.splice(idx,1);
+  else state.selectedTriggers.push(text);
+  // highlight
+  el.style.opacity = el.classList.contains('selected') ? '1' : '0.6';
+  el.style.transform = el.classList.contains('selected') ? 'scale(1.05)' : '';
+}
+function logStress() {
+  saveState();
+  const btn = event.target;
+  btn.textContent = '✓ Logged!';
+  setTimeout(() => btn.textContent = 'Log Stress Entry', 2000);
+  renderStressChart();
+}
+
+// ===== JOURNAL PROMPTS =====
+const journalPrompts = [
+  "What is one thing that felt hard today, and what helped you get through it?",
+  "Describe a moment from today where you felt proud of yourself, even slightly.",
+  "What's one fear about your exam you haven't told anyone? How does it feel to write it?",
+  "If your past self could see you right now, what would they say?",
+  "What's one small thing you can do tomorrow to take care of yourself?",
+  "What are 3 things you're grateful for today, no matter how small?",
+  "What advice would you give to a friend who is feeling exactly how you feel right now?",
+  "What does your ideal exam day feel like? Describe it in detail.",
+  "When did you last feel truly calm? What made that moment peaceful?",
+  "Write about one obstacle you overcame this week.",
+];
+let promptIdx = Math.floor(Math.random()*journalPrompts.length);
+function loadJournalPrompt() {
+  document.getElementById('journal-prompt').textContent = journalPrompts[promptIdx];
+}
+function newPrompt() {
+  promptIdx = (promptIdx + 1) % journalPrompts.length;
+  loadJournalPrompt();
+}
+loadJournalPrompt();
+
+// ===== WELLNESS TOOLS =====
+let breathPhase = 0;
+const breathPhases = [{label:'Inhale',dur:4000},{label:'Hold',dur:7000},{label:'Exhale',dur:8000}];
+function startBreathing() {
+  if (state.breathingActive) return;
+  state.breathingActive = true;
+  runBreath();
+}
+function runBreath() {
+  if (!state.breathingActive) return;
+  const phase = breathPhases[breathPhase % 3];
+  document.getElementById('breath-phase').textContent = phase.label;
+  document.getElementById('breath-count').textContent = phase.dur/1000 + 's';
+  const circle = document.getElementById('breath-circle');
+  circle.style.animation = '';
+  void circle.offsetWidth;
+  circle.style.animation = phase.label==='Inhale'?`breatheIn ${phase.dur/1000}s ease-in-out forwards`:
+                            phase.label==='Hold'?`breatheHold ${phase.dur/1000}s linear forwards`:
+                            `breatheOut ${phase.dur/1000}s ease-in-out forwards`;
+  breathPhase++;
+  state.breathInterval = setTimeout(runBreath, phase.dur);
+}
+function stopBreathing() {
+  state.breathingActive = false;
+  clearTimeout(state.breathInterval);
+  breathPhase = 0;
+  document.getElementById('breath-circle').style.animation = '';
+  document.getElementById('breath-phase').textContent = 'Tap to Begin';
+  document.getElementById('breath-count').textContent = '';
+}
+
+let timerDur = 25*60;
+function setTimer(mins, label) {
+  resetTimer();
+  timerDur = mins*60;
+  state.timerSeconds = timerDur;
+  document.getElementById('timer-display').textContent = `${String(mins).padStart(2,'0')}:00`;
+  document.getElementById('timer-mode').textContent = label;
+}
+function startTimer() {
+  if (state.timerRunning) { clearInterval(state.timerInterval); state.timerRunning = false; document.getElementById('timer-btn').textContent = '▶ Start'; return; }
+  state.timerRunning = true;
+  document.getElementById('timer-btn').textContent = '⏸ Pause';
+  state.timerInterval = setInterval(() => {
+    state.timerSeconds--;
+    const m = Math.floor(state.timerSeconds/60), s = state.timerSeconds%60;
+    document.getElementById('timer-display').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if (state.timerSeconds <= 0) { clearInterval(state.timerInterval); state.timerRunning = false; document.getElementById('timer-btn').textContent = '▶ Start'; document.getElementById('timer-display').textContent = '00:00'; }
+  }, 1000);
+}
+function resetTimer() {
+  clearInterval(state.timerInterval);
+  state.timerRunning = false;
+  state.timerSeconds = timerDur;
+  document.getElementById('timer-btn').textContent = '▶ Start';
+  const m = Math.floor(timerDur/60);
+  document.getElementById('timer-display').textContent = `${String(m).padStart(2,'0')}:00`;
+}
+
+const affirmations = [
+  "You are capable of more than you know. Every page you read is progress.",
+  "This exam does not define your worth. Your effort, your courage — that's what matters.",
+  "Challenges are what make you stronger. You're building resilience every single day.",
+  "You've overcome hard days before. You'll overcome this one too.",
+  "Rest is not giving up. Rest is how you come back stronger.",
+  "One small step today compounds into great success tomorrow.",
+  "Your journey is your own. Trust your pace, trust your process.",
+  "You are seen. Your effort is real. Keep going.",
+  "Breathe. You don't have to figure it all out today.",
+  "Every expert was once a beginner. You are exactly where you need to be.",
+];
+let affIdx = 0;
+function newAffirmation() {
+  affIdx = (affIdx+1) % affirmations.length;
+  document.getElementById('affirmation-box').style.opacity = '0';
+  setTimeout(() => {
+    document.getElementById('affirmation-box').textContent = affirmations[affIdx];
+    document.getElementById('affirmation-box').style.opacity = '1';
+    document.getElementById('affirmation-box').style.transition = 'opacity 0.4s';
+  }, 200);
+}
+document.getElementById('affirmation-box').textContent = affirmations[0];
+
+// ===== CALENDAR =====
+function renderCalendar() {
+  const now = state.calendarMonth;
+  const year = now.getFullYear(), month = now.getMonth();
+  const firstDay = new Date(year,month,1).getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  const today = new Date();
+  const examDays = [18,25]; // highlight some days
+  document.getElementById('cal-month').textContent = now.toLocaleString('en-IN',{month:'long',year:'numeric'});
+  const grid = document.getElementById('calendar-grid');
+  const headers = ['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<div class="cal-day header">${d}</div>`).join('');
+  const empties = Array(firstDay).fill('<div class="cal-day empty"></div>').join('');
+  const days = Array.from({length:daysInMonth},(_,i)=>{
+    const d = i+1;
+    let cls = 'cal-day normal';
+    if (d===today.getDate()&&month===today.getMonth()&&year===today.getFullYear()) cls='cal-day today';
+    else if (examDays.includes(d)) cls='cal-day exam';
+    else if ([2,5,9,14,17].includes(d)) cls='cal-day good';
+    return `<div class="${cls}">${d}</div>`;
+  }).join('');
+  grid.innerHTML = headers + empties + days;
+}
+function changeMonth(dir) {
+  state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth()+dir, 1);
+  renderCalendar();
+}
+
+// ===== AI CALLS =====
+async function callClaude(prompt, target, fallback) {
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are Zen, a compassionate AI wellness coach specialised in supporting Indian students preparing for competitive exams like JEE, NEET, UPSC, CAT, GATE. The student's name is ${state.userName} and they're preparing for ${state.examType}. Be warm, empathetic, concise (2-4 sentences unless asked for more), evidence-based, and culturally sensitive. Never be dismissive. If there are crisis signs, gently encourage professional help.`,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c=>c.text||'').join('\n').trim();
+    document.getElementById(target).innerHTML = text || fallback;
+  } catch(e) {
+    document.getElementById(target).innerHTML = fallback;
+  }
+}
+
+function refreshInsight() {
+  document.getElementById('insight-text').innerHTML = '<div style="display:flex;align-items:center;gap:8px"><div class="spinner"></div><span style="color:var(--text3)">Generating insight…</span></div>';
+  callClaude(`Generate a warm, personalised daily wellness insight for ${state.userName} who is preparing for ${state.examType}. Their current mood is ${state.currentMood||'unknown'}. Make it uplifting, actionable and specific to exam preparation stress. 2-3 sentences.`, 'insight-text', 'Stay hydrated, take short breaks, and remember: progress over perfection every single day.');
+}
+
+function loadPersonalisedTips() {
+  callClaude(`Give 4 short, numbered, specific mental wellness tips for a student preparing for ${state.examType} exam. Each tip should be practical, 1 sentence. Format as a simple numbered list.`, 'personalized-tips', '1. Take 5-minute breaks every 45 minutes.\n2. Sleep 7-8 hours — your brain consolidates memory during sleep.\n3. Practice box breathing when anxiety spikes.\n4. Write 3 grateful things each night.');
+}
+
+function generateWeeklyReport() {
+  const el = document.getElementById('weekly-report');
+  if (!el) return;
+  callClaude(`Write a brief, empathetic weekly mental wellness summary for ${state.userName} preparing for ${state.examType}. They've logged ${state.checkins.length} mood entries this week, current stress level is ${state.stressLevel}/10. Include what's going well, areas to watch, and one actionable recommendation. Keep it warm and encouraging, 3-4 sentences.`, 'weekly-report', 'You\'ve been consistent with your check-ins this week — that self-awareness is powerful. Keep monitoring your stress around study sessions and make sure to schedule proper breaks. Your dedication to your exam preparation is admirable.');
+}
+
+function loadStressAI() {
+  const el = document.getElementById('stress-ai');
+  if (!el) return;
+  callClaude(`Based on stress level ${state.stressLevel}/10 for a ${state.examType} student, give a 2-sentence analysis of what this level likely means and one concrete immediate coping strategy.`, 'stress-ai', 'Your stress level indicates moderate pressure — common at this stage of preparation. Try the 4-7-8 breathing technique for immediate relief and schedule a proper study break today.');
+  renderStressChart();
+}
+
+function groundingAI() {
+  showPage('ai', document.querySelector('.nav-item:nth-child(6)'));
+  sendQuickMsg("I'm feeling anxious and overwhelmed. Guide me through a quick grounding exercise.");
+}
+
+// ===== AI CHAT =====
+const chatHistory = [];
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  addChatBubble(msg, 'user');
+  chatHistory.push({role:'user',content:msg});
+  // typing indicator
+  const typingId = 'typing-'+Date.now();
+  document.getElementById('chat-messages').insertAdjacentHTML('beforeend',
+    `<div class="chat-bubble ai" id="${typingId}"><div class="ai-name">ZEN AI</div><span class="typing-dot">●</span> <span class="typing-dot">●</span> <span class="typing-dot">●</span></div>`);
+  scrollChat();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are Zen, a compassionate AI mental wellness coach for Indian students preparing for competitive exams (${state.examType}). The student's name is ${state.userName}. Be warm, empathetic, conversational and supportive. If the student seems to be in crisis or mentions self-harm, always gently direct them to iCall (9152987821) or Vandrevala Foundation (1860-2662-345). Keep responses concise (3-5 sentences) unless more depth is clearly needed.`,
+        messages: chatHistory
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.map(c=>c.text||'').join('\n').trim() || "I'm here for you. Would you like to try a breathing exercise or talk more about what's on your mind?";
+    document.getElementById(typingId)?.remove();
+    addChatBubble(reply, 'ai');
+    chatHistory.push({role:'assistant',content:reply});
+  } catch(e) {
+    document.getElementById(typingId)?.remove();
+    addChatBubble("I'm having trouble connecting right now. Please know you're not alone — iCall is available at 9152987821 if you need immediate support.", 'ai');
+  }
+}
+function addChatBubble(text, role) {
+  const wrap = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `chat-bubble ${role}`;
+  if (role === 'ai') div.innerHTML = `<div class="ai-name">ZEN AI</div>${text}`;
+  else div.textContent = text;
+  wrap.appendChild(div);
+  scrollChat();
+}
+function scrollChat() {
+  const c = document.getElementById('chat-messages');
+  c.scrollTop = c.scrollHeight;
+}
+function chatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+function sendQuickMsg(msg) {
+  showPage('ai', document.querySelector('.nav-item:nth-child(6)'));
+  document.getElementById('chat-input').value = msg;
+  setTimeout(sendChat, 100);
+}
+
+// ===== RESOURCES =====
+function openResource(type) {
+  const msgs = {
+    Helplines: "Show me crisis helplines and mental health support available in India for students.",
+    Articles: "Share key insights about managing exam stress and burnout from recent research.",
+    Exercises: "Guide me through a quick mindfulness exercise I can do right now.",
+    Videos: "What are some quick techniques for improving focus during study sessions?",
+    Community: "I'd like to connect with other students who understand exam pressure.",
+    Parents: "How can parents best support their children during competitive exam preparation?"
+  };
+  showPage('ai', document.querySelector('.nav-item:nth-child(6)'));
+  sendQuickMsg(msgs[type] || 'Tell me about ' + type);
+}
+
+// ===== INIT =====
+setTimeout(renderStressChart, 300);
+if (document.getElementById('onboarding-screen').style.display === 'none') {
+  setTimeout(refreshInsight, 500);
+  setTimeout(loadPersonalisedTips, 800);
+  setTimeout(generateWeeklyReport, 1200);
+  setTimeout(loadStressAI, 1000);
+}
+renderCalendar();
+renderWeekChart();
+</script>
+</body>
+</html>
